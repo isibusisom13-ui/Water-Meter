@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Water Meter" />
+  <meta name="application-name" content="Water Meter" />
+  <title>Water Meter & Bill Tracker</title>
+
+  <!-- Custom App Icon (Embedded SVG Data URI for Home Screen Shortcuts) -->
+  <link id="app-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%230369a1'/%3E%3C/linearGradient%3E%3ClinearGradient id='drop' x1='0%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='115' fill='url(%23bg)'/%3E%3Cpath d='M256 88 C256 88 136 226 136 312 C136 378.3 189.7 432 256 432 C322.3 432 376 378.3 376 312 C376 226 256 88 256 88 Z' fill='url(%23drop)'/%3E%3Crect x='178' y='282' width='156' height='58' rx='12' fill='%230f172a'/%3E%3Ctext x='256' y='321' font-family='monospace,sans-serif' font-size='32' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3E0296%3C/text%3E%3C/svg%3E" />
+  <link id="apple-icon" rel="apple-touch-icon" href="" />
+  <link id="app-manifest" rel="manifest" href="" />
+
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #e0f2fe;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      color: white;
+      padding: 20px 16px 24px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-brand svg {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .app-brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .app-brand p {
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+
+    .badge-15th {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Summary Bar */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.18);
+      padding: 10px;
+      border-radius: 14px;
+    }
+
+    .summary-item {
+      text-align: center;
+    }
+
+    .summary-item span {
+      display: block;
+      font-size: 0.7rem;
+      opacity: 0.85;
+      margin-bottom: 2px;
+    }
+
+    .summary-item strong {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    /* Container */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      color: var(--text);
+      background: #f8fafc;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    input[readonly] {
+      background: #e2e8f0;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* Helper Box for Main Bill Tariff Calculation */
+    .bill-helper-toggle {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1px dashed var(--primary);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bill-helper-box {
+      display: none;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .bill-helper-box.open {
+      display: block;
+    }
+
+    /* Live Calculation Box */
+    .calc-preview {
+      background: linear-gradient(to right, #f0f9ff, #e0f2fe);
+      border: 1.5px solid #7dd3fc;
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .calc-box span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .calc-box strong {
+      font-size: 1.3rem;
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    /* Camera Button & Preview */
+    .photo-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px;
+      background: #f8fafc;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .photo-btn:active {
+      background: #e2e8f0;
+    }
+
+    #photo-preview-wrap {
+      display: none;
+      margin-top: 10px;
+      position: relative;
+      text-align: center;
+    }
+
+    #photo-preview {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .remove-photo {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(220, 38, 38, 0.9);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+    }
+
+    .btn-primary:active {
+      background: var(--primary-dark);
+      transform: scale(0.99);
+    }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-secondary {
+      padding: 10px;
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* History List */
+    .record-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .record-info {
+      flex: 1;
+    }
+
+    .record-date {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 3px;
+    }
+
+    .record-readings {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .record-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pill-kl {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .pill-cost {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .pill-rate {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .record-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .record-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-del {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Install Banner */
+    .install-tip {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    /* Fullscreen Image Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      flex-direction: column;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 12px;
+    }
+
+    .modal-close {
+      margin-top: 14px;
+      padding: 10px 24px;
+      background: white;
+      color: var(--text);
+      border: none;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="app-brand">
+        <!-- Inline SVG Icon -->
+        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hbg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="115" fill="url(#hbg)"/>
+          <path d="M256 88 C256 88 136 226 136 312 C136 378.3 189.7 432 256 432 C322.3 432 376 378.3 376 312 C376 226 256 88 256 88 Z" fill="#ffffff"/>
+          <rect x="178" y="282" width="156" height="58" rx="12" fill="#0f172a"/>
+          <text x="256" y="321" font-family="monospace,sans-serif" font-size="32" font-weight="bold" fill="#38bdf8" text-anchor="middle">0296</text>
+        </svg>
+        <div>
+          <h1>Water Meter Pro</h1>
+          <p>Monthly 15th Reading & Cost Log</p>
+        </div>
+      </div>
+      <div class="badge-15th" id="next-due-badge">15th Cycle</div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-item">
+        <span>Last Reading</span>
+        <strong id="sum-last-read">0.00 kL</strong>
+      </div>
+      <div class="summary-item">
+        <span>Last Used</span>
+        <strong id="sum-last-used">0.00 kL</strong>
+      </div>
+      <div class="summary-item">
+        <span>Last Cost</span>
+        <strong id="sum-last-cost">R 0.00</strong>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- Shortcut Tip -->
+    <div class="install-tip" id="install-tip">
+      <strong>📲 Add to Home Screen:</strong> Open your browser menu (<strong>⋮</strong> or <strong>Share</strong>) and tap <strong>"Add to Home Screen"</strong> or <strong>"Install App"</strong> to get the custom Water Meter icon on your phone.
+    </div>
+
+    <!-- New Reading Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>New Meter Reading</span>
+        <span style="font-size:0.75rem; color:#64748b;">Every 15th</span>
+      </div>
+
+      <form id="reading-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="reading-date">Reading Date (15th)</label>
+            <input type="date" id="reading-date" required />
+          </div>
+
+          <div class="form-group">
+            <label for="prev-reading">Previous Reading (kL)</label>
+            <input type="number" id="prev-reading" step="0.001" placeholder="e.g. 296.14" required />
+          </div>
+
+          <div class="form-group full">
+            <label for="curr-reading">Current Meter Reading (kL)</label>
+            <input type="number" id="curr-reading" step="0.001" placeholder="Enter black + red digits (e.g. 312.50)" required />
+          </div>
+        </div>
+
+        <!-- Main Bill Tariff Calculator Toggle -->
+        <button type="button" class="bill-helper-toggle" id="toggle-bill-helper">
+          <span>🧮 Calculate Rate from Main Actual Bill</span>
+          <span id="helper-arrow">▼</span>
+        </button>
+
+        <div class="bill-helper-box" id="bill-helper-box">
+          <p style="font-size:0.76rem; color:#0369a1; margin-bottom:8px;">
+            Enter the totals from the main municipal bill to automatically find the exact Rand rate per kL:
+          </p>
+          <div class="form-grid">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="main-bill-amount">Main Bill Total (R)</label>
+              <input type="number" id="main-bill-amount" step="0.01" placeholder="e.g. 1450.00" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="main-bill-kl">Main Bill Total Used (kL)</label>
+              <input type="number" id="main-bill-kl" step="0.01" placeholder="e.g. 42.5" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="rate-per-kl">Amount per kL (R / kL)</label>
+            <input type="number" id="rate-per-kl" step="0.01" placeholder="e.g. 34.12" required />
+          </div>
+
+          <div class="form-group">
+            <label for="notes">Note (Optional)</label>
+            <input type="text" id="notes" placeholder="e.g. Paid / Checked" />
+          </div>
+        </div>
+
+        <!-- Live Calculation Results -->
+        <div class="calc-preview">
+          <div class="calc-box">
+            <span>KILOLITRES USED</span>
+            <strong id="live-kl-used">0.00 kL</strong>
+          </div>
+          <div class="calc-box">
+            <span>AMOUNT DUE</span>
+            <strong id="live-total-cost" style="color:#16a34a;">R 0.00</strong>
+          </div>
+        </div>
+
+        <!-- Camera / Picture Capture -->
+        <div class="form-group">
+          <label>Meter Photo Proof</label>
+          <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none;" />
+          <button type="button" class="photo-btn" id="trigger-camera">
+            📷 Take / Attach Meter Photo
+          </button>
+          <div id="photo-preview-wrap">
+            <img id="photo-preview" src="" alt="Meter preview" />
+            <button type="button" class="remove-photo" id="remove-photo" title="Remove photo">✕</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">💾 Save 15th Reading</button>
+      </form>
+    </div>
+
+    <!-- Backup & Export Actions -->
+    <div class="action-bar">
+      <button type="button" class="btn-secondary" id="export-csv">📊 Export CSV (Excel)</button>
+      <button type="button" class="btn-secondary" id="export-json">📦 Backup Data (JSON)</button>
+    </div>
+
+    <!-- History Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Reading History</span>
+        <span id="record-count" style="font-size:0.78rem; color:#64748b;">0 records</span>
+      </div>
+      <div id="history-list">
+        <p style="text-align:center; color:#64748b; font-size:0.85rem; padding:16px 0;">
+          No water meter readings saved yet.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Fullscreen Photo Viewer Modal -->
+  <div class="modal" id="photo-modal">
+    <img id="modal-img" src="" alt="Full Meter Photo" />
+    <button type="button" class="modal-close" id="close-modal">Close Photo</button>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. GENERATE PNG ICON & MANIFEST FOR HOME SCREEN SHORTCUT
+    // ==========================================
+    (function setupAppIconAndManifest() {
+      const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0ea5e9"/>
+            <stop offset="100%" stop-color="#0369a1"/>
+          </linearGradient>
+          <linearGradient id="drop" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#bae6fd"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+        <path d="M256 88 C256 88 136 226 136 312 C136 378.3 189.7 432 256 432 C322.3 432 376 378.3 376 312 C376 226 256 88 256 88 Z" fill="url(#drop)"/>
+        <rect x="178" y="282" width="156" height="58" rx="12" fill="#0f172a"/>
+        <text x="256" y="321" font-family="monospace,sans-serif" font-size="32" font-weight="bold" fill="#38bdf8" text-anchor="middle">0296</text>
+      </svg>`;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = function() {
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const pngDataUrl = canvas.toDataURL('image/png');
+
+        // Set Apple Touch Icon & Standard Icon to PNG
+        document.getElementById('apple-icon').href = pngDataUrl;
+        document.getElementById('app-icon').href = pngDataUrl;
+
+        // Create Dynamic Web App Manifest for Android "Add to Home Screen"
+        const manifest = {
+          name: "Water Meter & Bill Tracker",
+          short_name: "Water Meter",
+          start_url: window.location.href,
+          display: "standalone",
+          background_color: "#f1f5f9",
+          theme_color: "#0284c7",
+          icons: [
+            {
+              src: pngDataUrl,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any maskable"
+            }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('app-manifest').href = URL.createObjectURL(manifestBlob);
+      };
+      img.src = url;
+    })();
+
+    // ==========================================
+    // 2. APP STATE & DOM ELEMENTS
+    // ==========================================
+    const STORAGE_KEY = 'water_meter_records_v1';
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentPhotoBase64 = '';
+
+    const dateInput = document.getElementById('reading-date');
+    const prevInput = document.getElementById('prev-reading');
+    const currInput = document.getElementById('curr-reading');
+    const rateInput = document.getElementById('rate-per-kl');
+    const notesInput = document.getElementById('notes');
+    const mainBillAmountInput = document.getElementById('main-bill-amount');
+    const mainBillKlInput = document.getElementById('main-bill-kl');
+
+    const liveKlEl = document.getElementById('live-kl-used');
+    const liveCostEl = document.getElementById('live-total-cost');
+
+    // ==========================================
+    // 3. DEFAULT TO 15TH OF CURRENT MONTH
+    // ==========================================
+    function setDefault15thDate() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      dateInput.value = `${year}-${month}-15`;
+    }
+
+    // ==========================================
+    // 4. LIVE CALCULATIONS & BILL TARIFF HELPER
+    // ==========================================
+    document.getElementById('toggle-bill-helper').addEventListener('click', () => {
+      const box = document.getElementById('bill-helper-box');
+      const arrow = document.getElementById('helper-arrow');
+      box.classList.toggle('open');
+      arrow.textContent = box.classList.contains('open') ? '▲' : '▼';
+    });
+
+    function calculateRateFromMainBill() {
+      const billAmt = parseFloat(mainBillAmountInput.value);
+      const billKl = parseFloat(mainBillKlInput.value);
+      if (billAmt > 0 && billKl > 0) {
+        const rate = billAmt / billKl;
+        rateInput.value = rate.toFixed(2);
+        updateLiveCalculations();
+      }
+    }
+
+    mainBillAmountInput.addEventListener('input', calculateRateFromMainBill);
+    mainBillKlInput.addEventListener('input', calculateRateFromMainBill);
+
+    function updateLiveCalculations() {
+      const prev = parseFloat(prevInput.value) || 0;
+      const curr = parseFloat(currInput.value) || 0;
+      const rate = parseFloat(rateInput.value) || 0;
+
+      let used = curr - prev;
+      if (curr === 0 || used < 0) used = 0;
+
+      const cost = used * rate;
+
+      liveKlEl.textContent = `${used.toFixed(2)} kL`;
+      liveCostEl.textContent = `R ${cost.toFixed(2)}`;
+    }
+
+    prevInput.addEventListener('input', updateLiveCalculations);
+    currInput.addEventListener('input', updateLiveCalculations);
+    rateInput.addEventListener('input', updateLiveCalculations);
+
+    // ==========================================
+    // 5. CAMERA CAPTURE & IMAGE COMPRESSION
+    // ==========================================
+    const cameraInput = document.getElementById('camera-input');
+    const photoPreviewWrap = document.getElementById('photo-preview-wrap');
+    const photoPreview = document.getElementById('photo-preview');
+
+    document.getElementById('trigger-camera').addEventListener('click', () => {
+      cameraInput.click();
+    });
+
+    cameraInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          // Compress image so localStorage doesn't fill up
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 800;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          photoPreview.src = currentPhotoBase64;
+          photoPreviewWrap.style.display = 'block';
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('remove-photo').addEventListener('click', () => {
+      currentPhotoBase64 = '';
+      cameraInput.value = '';
+      photoPreviewWrap.style.display = 'none';
+    });
+
+    // ==========================================
+    // 6. SAVE, RENDER & DELETE RECORDS
+    // ==========================================
+    document.getElementById('reading-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const date = dateInput.value;
+      const prev = parseFloat(prevInput.value);
+      const curr = parseFloat(currInput.value);
+      const rate = parseFloat(rateInput.value);
+      const notes = notesInput.value.trim();
+
+      if (curr < prev) {
+        alert('Current reading cannot be less than the previous reading.');
+        return;
+      }
+
+      const used = parseFloat((curr - prev).toFixed(3));
+      const cost = parseFloat((used * rate).toFixed(2));
+
+      const newRecord = {
+        id: Date.now(),
+        date,
+        prev,
+        curr,
+        used,
+        rate,
+        cost,
+        notes,
+        photo: currentPhotoBase64
+      };
+
+      records.unshift(newRecord);
+      records.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (err) {
+        alert('Storage full! Saving record without photo. Please export a backup.');
+        newRecord.photo = '';
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      }
+
+      // Reset form & set next previous reading
+      currInput.value = '';
+      notesInput.value = '';
+      currentPhotoBase64 = '';
+      cameraInput.value = '';
+      photoPreviewWrap.style.display = 'none';
+      setDefault15thDate();
+      renderApp();
+    });
+
+    function deleteRecord(id) {
+      if (!confirm('Delete this meter reading record?')) return;
+      records = records.filter(r => r.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderApp();
+    }
+
+    function openPhotoModal(src) {
+      document.getElementById('modal-img').src = src;
+      document.getElementById('photo-modal').classList.add('open');
+    }
+
+    document.getElementById('close-modal').addEventListener('click', () => {
+      document.getElementById('photo-modal').classList.remove('open');
+    });
+
+    function renderApp() {
+      const historyList = document.getElementById('history-list');
+      document.getElementById('record-count').textContent = `${records.length} record${records.length === 1 ? '' : 's'}`;
+
+      if (records.length > 0) {
+        const latest = records[0];
+        document.getElementById('sum-last-read').textContent = `${latest.curr} kL`;
+        document.getElementById('sum-last-used').textContent = `${latest.used.toFixed(2)} kL`;
+        document.getElementById('sum-last-cost').textContent = `R ${latest.cost.toFixed(2)}`;
+
+        // Auto-fill previous reading & last used rate for convenience
+        prevInput.value = latest.curr;
+        if (!rateInput.value) rateInput.value = latest.rate;
+      } else {
+        document.getElementById('sum-last-read').textContent = '0.00 kL';
+        document.getElementById('sum-last-used').textContent = '0.00 kL';
+        document.getElementById('sum-last-cost').textContent = 'R 0.00';
+      }
+
+      updateLiveCalculations();
+
+      if (records.length === 0) {
+        historyList.innerHTML = `<p style="text-align:center; color:#64748b; font-size:0.85rem; padding:16px 0;">No water meter readings saved yet.</p>`;
+        return;
+      }
+
+      historyList.innerHTML = records.map(r => {
+        const formattedDate = new Date(r.date + 'T00:00:00').toLocaleDateString('en-ZA', {
+          day: 'numeric', month: 'short', year: 'numeric'
+        });
+
+        return `
+          <div class="record-item">
+            <div class="record-info">
+              <div class="record-date">📅 ${formattedDate} ${r.notes ? `<span style="font-weight:400; color:#64748b;">• ${r.notes}</span>` : ''}</div>
+              <div class="record-readings">Prev: <strong>${r.prev}</strong> → Curr: <strong>${r.curr}</strong></div>
+              <div class="record-stats">
+                <span class="pill pill-kl">${r.used.toFixed(2)} kL</span>
+                <span class="pill pill-cost">R ${r.cost.toFixed(2)}</span>
+                <span class="pill pill-rate">@ R${r.rate.toFixed(2)}/kL</span>
+              </div>
+            </div>
+            ${r.photo ? `<img src="${r.photo}" class="record-thumb" onclick="openPhotoModal('${r.photo}')" alt="Meter" />` : ''}
+            <div class="record-actions">
+              <button type="button" class="btn-del" onclick="deleteRecord(${r.id})">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 7. EXPORT TO CSV & JSON
+    // ==========================================
+    document.getElementById('export-csv').addEventListener('click', () => {
+      if (records.length === 0) return alert('No records to export.');
+      const headers = ['Date', 'Previous Reading (kL)', 'Current Reading (kL)', 'Kilolitres Used', 'Rate per kL (R)', 'Total Cost (R)', 'Notes'];
+      const rows = records.map(r => [
+        r.date, r.prev, r.curr, r.used, r.rate, r.cost, `"${(r.notes || '').replace(/"/g, '""')}"`
+      ]);
+      const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Water_Meter_Readings_${new Date().toISOString().slice(0,10)}.csv`;
+      link.click();
+    });
+
+    document.getElementById('export-json').addEventListener('click', () => {
+      if (records.length === 0) return alert('No records to backup.');
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Water_Meter_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      link.click();
+    });
+
+    // Hide install tip if already running in standalone app mode
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+      document.getElementById('install-tip').style.display = 'none';
+    }
+
+    // Initialize
+    setDefault15thDate();
+    renderApp();
+  </script>
+</body>
+</html>
